@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt Generator Pro | Premium SaaS Receipt Builder</title>
+    
+    <style>
+        /* ==========================================================================
+           CSS VARIABLES & RESET
+           ========================================================================== */
+        :root {
+            --bg-color: #f5f5f7;
+            --surface-color: #ffffff;
+            --surface-hover: #f9f9fa;
+            --text-primary: #1d1d1f;
+            --text-secondary: #86868b;
+            --primary-color: #0066cc;
+            --primary-hover: #005bb5;
+            --danger-color: #ff3b30;
+            --success-color: #34c759;
+            --border-color: #d2d2d7;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.15);
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --focus-ring: 0 0 0 3px rgba(0, 102, 204, 0.3);
+            
+            /* Greenish Box Variables */
+            --green-box-bg: #f4fbf7;
+            --green-box-border: #a3e4be;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #000000;
+            --surface-color: #1c1c1e;
+            --surface-hover: #2c2c2e;
+            --text-primary: #f5f5f7;
+            --text-secondary: #a1a1a6;
+            --primary-color: #0a84ff;
+            --primary-hover: #0070e6;
+            --border-color: #38383a;
+            --shadow-sm: 0 2px 8px rgba(255, 255, 255, 0.04);
+            --green-box-bg: #0b1f13;
+            --green-box-border: #1d5231;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body { font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-primary); line-height: 1.5; transition: var(--transition); }
+
+        /* ==========================================================================
+           LAYOUT & SIDEBAR TABS (STICKERS)
+           ========================================================================== */
+        .app-container { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .main-content { display: flex; flex: 1; overflow: hidden; }
+
+        .editor-section { flex: 1; max-width: 700px; display: flex; background: var(--surface-color); border-right: 1px solid var(--border-color); z-index: 10; overflow: hidden;}
+        
+        .editor-sidebar { width: 140px; background: var(--bg-color); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; overflow-y: auto; padding: 10px 0;}
+        .editor-forms { flex: 1; padding: 24px; overflow-y: auto; }
+        
+        .sticker-btn {
+            background: transparent; border: none; padding: 15px 10px; margin: 5px 10px; text-align: left;
+            border-radius: 8px; font-weight: 600; font-size: 0.9rem; color: var(--text-secondary);
+            cursor: pointer; transition: var(--transition); display: flex; flex-direction: column; align-items: center; gap: 5px;
+        }
+        .sticker-btn:hover { background: var(--surface-color); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+        .sticker-btn.active { background: var(--surface-color); color: var(--primary-color); box-shadow: var(--shadow-md); border-left: 4px solid var(--primary-color); }
+        .sticker-btn span { font-size: 1.5rem; }
+
+        .editor-tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .editor-tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .preview-section { flex: 1.5; overflow-y: auto; padding: 40px; display: flex; justify-content: center; align-items: flex-start; background: var(--bg-color); }
+
+        h1, h2, h3 { font-weight: 600; color: var(--text-primary); }
+        h2 { font-size: 1.25rem; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;}
+        
+        .form-group { margin-bottom: 16px; }
+        .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+        .form-row .form-group { flex: 1; margin-bottom: 0; }
+        
+        label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; font-size: 0.95rem;
+            background: var(--bg-color); border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary); transition: var(--transition);
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: var(--focus-ring); }
+        
+        textarea { resize: vertical; min-height: 70px; max-height: 150px; }
+
+        /* Greenish Boxes for Terms & Notes */
+        .greenish-box { background-color: var(--green-box-bg); border: 1px solid var(--green-box-border); border-left: 4px solid var(--success-color); }
+        .greenish-box:focus { border-color: var(--success-color); box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2); }
+
+        .card { background: var(--surface-color); padding: 5px; margin-bottom: 24px; }
+
+        /* ==========================================================================
+           BUTTONS & ACTIONS
+           ========================================================================== */
+        button { cursor: pointer; font-weight: 500; border-radius: 8px; border: none; padding: 10px 16px; font-size: 0.95rem; transition: var(--transition); }
+        .btn-primary { background: var(--primary-color); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: var(--bg-color); border: 1px solid var(--border-color); color: var(--text-primary); }
+        .btn-secondary:hover { background: var(--surface-hover); }
+        .btn-danger { background: transparent; color: var(--danger-color); border: 1px solid var(--danger-color); }
+        .btn-danger:hover { background: var(--danger-color); color: #fff; }
+        .btn-success { background: var(--success-color); color: #fff; }
+        
+        .action-bar {
+            position: fixed; bottom: 0; left: 0; width: 700px;
+            background: var(--surface-color); border-top: 1px solid var(--border-color);
+            padding: 16px 24px; display: flex; gap: 10px; z-index: 20; box-shadow: 0 -4px 16px rgba(0,0,0,0.05);
+        }
+        .action-bar button { flex: 1; padding: 12px 10px; }
+        .editor-spacer { height: 80px; }
+
+        /* ==========================================================================
+           MODALS (Profiles, Customers, History)
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center;
+            z-index: 100; backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: var(--surface-color); padding: 24px; border-radius: var(--radius-lg);
+            width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+        }
+        .list-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 10px; background: var(--bg-color);
+        }
+
+        /* ==========================================================================
+           ITEMS TABLE
+           ========================================================================== */
+        .items-editor-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        .items-editor-table th { text-align: left; font-size: 0.8rem; color: var(--text-secondary); padding-bottom: 8px; }
+        .items-editor-table td { padding: 4px; }
+        
+        /* Payment Link Box in Preview */
+        .preview-payment-box {
+            background: #f8f9fa; border: 2px dashed #0066cc; border-radius: 8px; padding: 15px;
+            text-align: center; margin-top: 20px; page-break-inside: avoid;
+        }
+        .preview-payment-box a { color: #0066cc; font-weight: bold; text-decoration: none; word-break: break-all;}
+
+        /* PREVIEW STYLES (Kept intact from original, minimal updates) */
+        .receipt-paper { background: #ffffff; color: #000000; box-shadow: var(--shadow-md); margin: 0 auto; padding: 40px; position: relative; }
+        .size-a4 { width: 210mm; min-height: 297mm; }
+        .preview-header { display: flex; justify-content: space-between; margin-bottom: 30px; }
+        .preview-logo img { max-width: 150px; max-height: 80px; object-fit: contain; }
+        .preview-meta { display: flex; gap: 40px; margin-bottom: 30px; font-size: 0.95rem; }
+        .preview-meta-box { flex: 1; }
+        .preview-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        .preview-table th { background: #333; color: #fff; padding: 12px; text-align: left; }
+        .preview-table td { padding: 12px; border-bottom: 1px solid #eee; }
+        .preview-totals { width: 50%; margin-left: auto; margin-bottom: 40px; }
+        .preview-totals-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .preview-totals-row.grand-total { font-weight: bold; font-size: 1.2rem; border-top: 2px solid #333; }
+        .preview-footer { display: flex; gap: 40px; margin-bottom: 30px; }
+        .preview-notes { flex: 1; font-size: 0.9rem; }
+        
+        /* RESPONSIVE */
+        .mobile-tabs { display: none; }
+        @media (max-width: 1024px) {
+            .mobile-tabs { display: flex; width: 100%; background: var(--surface-color); position: sticky; top: 0; z-index: 50; }
+            .tab-btn { flex: 1; padding: 14px; background: none; border: none; font-weight: bold; color: var(--text-secondary); }
+            .tab-btn.active { color: var(--primary-color); border-bottom: 3px solid var(--primary-color); }
+            .main-content { flex-direction: column; }
+            .editor-section { max-width: 100%; height: auto; flex-direction: column; display: none; }
+            .editor-section.active-tab { display: flex; }
+            .preview-section { display: none; padding: 10px; }
+            .preview-section.active-tab { display: flex; }
+            .editor-sidebar { width: 100%; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border-color); padding: 5px; }
+            .sticker-btn { flex: 0 0 auto; padding: 10px; margin: 0 5px; font-size: 0.8rem; }
+            .action-bar { position: static; width: 100%; flex-wrap: wrap; }
+            .receipt-paper { width: 100% !important; padding: 20px; }
+        }
+        @media print {
+            body { background: #fff; }
+            .mobile-tabs, .editor-section, .action-bar, .modal-overlay { display: none !important; }
+            .preview-section { padding: 0; display: block; width: 100%; }
+            .receipt-paper { box-shadow: none; width: 100% !important; padding: 0; margin: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .text-sm { font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="mobile-tabs">
+        <button id="tabEditor" class="tab-btn active">📝 Editor</button>
+        <button id="tabPreview" class="tab-btn">👁️ Preview</button>
+    </div>
+    
+    <div class="main-content">
+        <section class="editor-section active-tab">
+            <div class="editor-sidebar">
+                <button class="sticker-btn active" data-target="sec-doc"><span>📄</span> Document</button>
+                <button class="sticker-btn" data-target="sec-company"><span>🏢</span> Company</button>
+                <button class="sticker-btn" data-target="sec-customer"><span>👤</span> Customer</button>
+                <button class="sticker-btn" data-target="sec-items"><span>🛍️</span> Items</button>
+                <button class="sticker-btn" data-target="sec-payment"><span>💳</span> Payment</button>
+                <button class="sticker-btn" data-target="sec-extras"><span>📝</span> Extras</button>
+            </div>
+
+            <div class="editor-forms">
+                <div id="sec-doc" class="editor-tab-content active card">
+                    <h2>Document Settings</h2>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Template</label>
+                            <select id="templateSelect">
+                                <option value="modern">Modern</option>
+                                <option value="classic">Classic</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Theme</label>
+                            <select id="themeSelect">
+                                <option value="light">Light</option>
+                                <option value="dark">Dark</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Type</label>
+                            <select id="receiptType" data-bind="type">
+                                <option value="Invoice">Invoice</option>
+                                <option value="Receipt">Receipt</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Number</label>
+                            <div style="display:flex; gap:8px;">
+                                <input type="text" id="receiptNumber" data-bind="number" placeholder="INV-001">
+                                <button id="btnAutoNum" class="btn-secondary" type="button">↻</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Issue Date</label>
+                            <input type="date" id="issueDate" data-bind="date">
+                        </div>
+                        <div class="form-group">
+                            <label>Currency</label>
+                            <select id="currencySelect">
+                                <option value="USD|$">USD ($)</option>
+                                <option value="PKR|Rs">PKR (Rs)</option>
+                                <option value="EUR|€">EUR (€)</option>
+                                <option value="GBP|£">GBP (£)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sec-company" class="editor-tab-content card">
+                    <div class="flex-between" style="margin-bottom:16px;">
+                        <h2 style="margin:0; border:none;">Company Profile</h2>
+                    </div>
+                    <div class="form-group">
+                        <label>Business Logo</label>
+                        <input type="file" id="logoUpload" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label>Business Name *</label>
+                        <input type="text" id="bizName" data-bind="bizName" placeholder="My Company LLC">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Email</label><input type="email" id="bizEmail" data-bind="bizEmail"></div>
+                        <div class="form-group"><label>Phone</label><input type="tel" id="bizPhone" data-bind="bizPhone"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <textarea id="bizAddress" data-bind="bizAddress" placeholder="Company Address"></textarea>
+                    </div>
+                    <div style="display:flex; gap: 8px; margin-top: 10px;">
+                        <button id="btnQuickSaveProfile" class="btn-success" type="button">💾 Save Profile</button>
+                        <button id="btnManageProfiles" class="btn-secondary" type="button">Load Profile</button>
+                    </div>
+                </div>
+
+                <div id="sec-customer" class="editor-tab-content card">
+                    <div class="flex-between" style="margin-bottom:16px;">
+                        <h2 style="margin:0; border:none;">Customer Details</h2>
+                        <div style="display:flex; gap: 8px;">
+                            <button id="btnSaveCust" class="btn-success text-sm" type="button" title="Save Customer">💾 Save</button>
+                            <button id="btnLoadCust" class="btn-secondary text-sm" type="button">📂 Load</button>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Customer Name *</label>
+                            <input type="text" id="custName" data-bind="custName" placeholder="Client Name">
+                        </div>
+                        <div class="form-group">
+                            <label>Company</label>
+                            <input type="text" id="custCompany" data-bind="custCompany" placeholder="Client Business">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Email</label><input type="email" id="custEmail" data-bind="custEmail"></div>
+                        <div class="form-group"><label>Phone</label><input type="tel" id="custPhone" data-bind="custPhone"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <textarea id="custAddress" data-bind="custAddress" placeholder="Client Address"></textarea>
+                    </div>
+                </div>
+
+                <div id="sec-items" class="editor-tab-content card">
+                    <h2>Items List</h2>
+                    <table class="items-editor-table">
+                        <thead><tr><th>Description</th><th style="width:20%">Qty</th><th style="width:25%">Price</th><th></th></tr></thead>
+                        <tbody id="itemsBody"></tbody>
+                    </table>
+                    <button id="btnAddItem" class="btn-secondary" style="width:100%; margin-bottom:15px;" type="button">+ Add Item</button>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Discount</label>
+                            <input type="number" id="discountVal" placeholder="0" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Tax (%)</label>
+                            <input type="number" id="taxRate" placeholder="0" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Shipping</label>
+                            <input type="number" id="shippingCost" placeholder="0" min="0" step="0.01">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sec-payment" class="editor-tab-content card">
+                    <h2>Payment Link (International Supported)</h2>
+                    <p style="font-size:0.85rem; color:var(--text-secondary); margin-bottom:15px;">Add a link so customers can pay directly via Stripe, PayPal, Payoneer, etc.</p>
+                    <div class="form-group">
+                        <label>Payment Service (e.g., Stripe, PayPal)</label>
+                        <input type="text" id="payMethod" data-bind="payMethod" placeholder="Pay via Stripe">
+                    </div>
+                    <div class="form-group">
+                        <label>Payment URL</label>
+                        <input type="url" id="payUrl" data-bind="payUrl" placeholder="https://buy.stripe.com/...">
+                    </div>
+                </div>
+
+                <div id="sec-extras" class="editor-tab-content card">
+                    <h2>Additional Information</h2>
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="notes" class="greenish-box" data-bind="notes" placeholder="Thank you for your business."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Terms & Conditions</label>
+                        <textarea id="terms" class="greenish-box" data-bind="terms" placeholder="Payment is due within 30 days."></textarea>
+                    </div>
+                </div>
+
+                <div class="editor-spacer"></div>
+            </div>
+            
+            <div class="action-bar">
+                <button id="btnGenerate" class="btn-primary" type="button">Preview</button>
+                <button id="btnPrint" class="btn-primary" type="button">Print PDF</button>
+                <button id="btnReset" class="btn-danger" type="button">Reset</button>
+            </div>
+        </section>
+
+        <section class="preview-section">
+            <div id="receiptPaper" class="receipt-paper size-a4">
+                <div class="preview-header">
+                    <div class="preview-logo">
+                        <img id="prevLogo" src="" alt="Logo" style="display:none; max-width:150px;">
+                    </div>
+                    <div style="text-align:right;">
+                        <h1 id="prevType" style="color:var(--primary-color); font-size:2rem; margin-bottom:5px;">INVOICE</h1>
+                        <div style="color: #666;"># <span id="prevNumber" style="font-weight:bold; color:#333;"></span></div>
+                    </div>
+                </div>
+
+                <div class="preview-meta">
+                    <div class="preview-meta-box">
+                        <h3 style="border-bottom: 2px solid var(--primary-color); margin-bottom:10px;">From</h3>
+                        <div style="font-weight:bold; font-size:1.1rem;" id="prevBizName"></div>
+                        <div id="prevBizAddress" style="white-space: pre-wrap;"></div>
+                        <div id="prevBizContact" style="color:#555;"></div>
+                    </div>
+                    <div class="preview-meta-box">
+                        <h3 style="border-bottom: 2px solid var(--border-color); margin-bottom:10px;">Bill To</h3>
+                        <div style="font-weight:bold; font-size:1.1rem;" id="prevCustName"></div>
+                        <div id="prevCustCompany" style="font-style:italic;"></div>
+                        <div id="prevCustAddress" style="white-space: pre-wrap;"></div>
+                        <div id="prevCustContact" style="color:#555;"></div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:20px;"><strong>Date:</strong> <span id="prevDate"></span></div>
+
+                <table class="preview-table">
+                    <thead style="background:var(--primary-color); color:#fff;">
+                        <tr>
+                            <th style="width:50%">Description</th>
+                            <th style="width:15%; text-align:center;">Qty</th>
+                            <th style="width:15%; text-align:right;">Price</th>
+                            <th style="width:20%; text-align:right;">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prevItemsBody"></tbody>
+                </table>
+
+                <div class="preview-totals">
+                    <div class="preview-totals-row"><span>Subtotal:</span><span id="prevSubtotal">0.00</span></div>
+                    <div class="preview-totals-row" id="rowDiscount" style="display:none; color:var(--danger-color);"><span>Discount:</span><span id="prevDiscount">-0.00</span></div>
+                    <div class="preview-totals-row" id="rowTax" style="display:none;"><span>Tax:</span><span id="prevTax">0.00</span></div>
+                    <div class="preview-totals-row" id="rowShipping" style="display:none;"><span>Shipping:</span><span id="prevShipping">0.00</span></div>
+                    <div class="preview-totals-row grand-total"><span>Total:</span><span id="prevTotal">0.00</span></div>
+                </div>
+
+                <div class="preview-footer">
+                    <div class="preview-notes">
+                        <div id="wrapNotes" style="margin-bottom:15px; display:none; padding:10px; background:#f4fbf7; border-left:4px solid #34c759; border-radius:4px;">
+                            <strong>Notes:</strong><br><span id="prevNotes" style="white-space: pre-wrap;"></span>
+                        </div>
+                        <div id="wrapTerms" style="display:none; padding:10px; background:#f4fbf7; border-left:4px solid #34c759; border-radius:4px;">
+                            <strong>Terms & Conditions:</strong><br><span id="prevTerms" style="white-space: pre-wrap;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wrapPayment" class="preview-payment-box" style="display:none;">
+                    <strong style="display:block; margin-bottom:5px; font-size:1.1rem; color:#333;" id="prevPayMethod">Pay Online</strong>
+                    <a id="prevPayUrl" href="#" target="_blank">Click here to pay</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal-overlay" id="modalProfiles">
+        <div class="modal-content">
+            <h2 style="display:flex; justify-content:space-between;">Saved Profiles <button class="btn-danger close-modal text-sm">✕</button></h2>
+            <div id="profilesList"></div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="modalCustomers">
+        <div class="modal-content">
+            <h2 style="display:flex; justify-content:space-between;">Saved Customers <button class="btn-danger close-modal text-sm">✕</button></h2>
+            <div id="customersList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // State
+    let state = { items: [{ id: Date.now(), desc: '', qty: '', price: '' }], logoData: null };
+    let profiles = JSON.parse(localStorage.getItem('rgp_profiles') || '[]');
+    let customers = JSON.parse(localStorage.getItem('rgp_customers') || '[]');
+
+    const els = {
+        binds: document.querySelectorAll('[data-bind]'),
+        itemsBody: document.getElementById('itemsBody'),
+        discountVal: document.getElementById('discountVal'),
+        taxRate: document.getElementById('taxRate'),
+        shippingCost: document.getElementById('shippingCost'),
+        currencySelect: document.getElementById('currencySelect'),
+        receiptPaper: document.getElementById('receiptPaper')
+    };
+
+    // Tab Switching (Stickers)
+    document.querySelectorAll('.sticker-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.sticker-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.editor-tab-content').forEach(c => c.classList.remove('active'));
+            
+            const targetBtn = e.currentTarget;
+            targetBtn.classList.add('active');
+            document.getElementById(targetBtn.getAttribute('data-target')).classList.add('active');
+        });
+    });
+
+    // Mobile Main Tabs
+    document.getElementById('tabEditor').addEventListener('click', (e) => {
+        e.target.classList.add('active'); document.getElementById('tabPreview').classList.remove('active');
+        document.querySelector('.editor-section').classList.add('active-tab');
+        document.querySelector('.preview-section').classList.remove('active-tab');
+    });
+    document.getElementById('tabPreview').addEventListener('click', (e) => {
+        e.target.classList.add('active'); document.getElementById('tabEditor').classList.remove('active');
+        document.querySelector('.preview-section').classList.add('active-tab');
+        document.querySelector('.editor-section').classList.remove('active-tab');
+        updatePreview();
+    });
+
+    const formatMoney = (amount) => {
+        const symbol = els.currencySelect.value.split('|')[1] || '';
+        return `${symbol} ${parseFloat(amount || 0).toFixed(2)}`;
+    };
+
+    // Items Logic (Zeros Fixed)
+    const renderItemsEditor = () => {
+        els.itemsBody.innerHTML = '';
+        state.items.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" class="item-desc" data-idx="${index}" value="${item.desc}" placeholder="Item description"></td>
+                <td><input type="number" class="item-qty" data-idx="${index}" value="${item.qty}" placeholder="0" min="0"></td>
+                <td><input type="number" class="item-price" data-idx="${index}" value="${item.price}" placeholder="0" min="0"></td>
+                <td style="text-align:right;"><button class="btn-danger btn-remove-item" data-idx="${index}">✕</button></td>
+            `;
+            els.itemsBody.appendChild(tr);
+        });
+        
+        document.querySelectorAll('.item-desc').forEach(el => el.addEventListener('input', (e) => { state.items[e.target.dataset.idx].desc = e.target.value; updatePreview(); }));
+        document.querySelectorAll('.item-qty').forEach(el => el.addEventListener('input', (e) => { state.items[e.target.dataset.idx].qty = e.target.value; updatePreview(); }));
+        document.querySelectorAll('.item-price').forEach(el => el.addEventListener('input', (e) => { state.items[e.target.dataset.idx].price = e.target.value; updatePreview(); }));
+        document.querySelectorAll('.btn-remove-item').forEach(el => el.addEventListener('click', (e) => {
+            if(state.items.length > 1) { state.items.splice(e.target.dataset.idx, 1); renderItemsEditor(); updatePreview(); }
+        }));
+    };
+
+    document.getElementById('btnAddItem').addEventListener('click', () => {
+        state.items.push({ id: Date.now(), desc: '', qty: '', price: '' });
+        renderItemsEditor();
+    });
+
+    // Preview Logic
+    const updatePreview = () => {
+        els.binds.forEach(el => {
+            const key = el.getAttribute('data-bind');
+            const target = document.getElementById(`prev${key.charAt(0).toUpperCase() + key.slice(1)}`);
+            if (target) {
+                if(el.tagName === 'TEXTAREA') target.textContent = el.value;
+                else target.innerHTML = el.value;
+            }
+        });
+
+        // Contacts & Address formatting
+        document.getElementById('prevBizContact').innerHTML = [document.getElementById('bizPhone').value, document.getElementById('bizEmail').value].filter(Boolean).join(' | ');
+        document.getElementById('prevCustContact').innerHTML = [document.getElementById('custPhone').value, document.getElementById('custEmail').value].filter(Boolean).join(' | ');
+
+        // Visibility toggles
+        document.getElementById('wrapNotes').style.display = document.getElementById('notes').value ? 'block' : 'none';
+        document.getElementById('wrapTerms').style.display = document.getElementById('terms').value ? 'block' : 'none';
+        
+        const payUrl = document.getElementById('payUrl').value;
+        const payWrap = document.getElementById('wrapPayment');
+        if(payUrl) {
+            payWrap.style.display = 'block';
+            document.getElementById('prevPayUrl').href = payUrl;
+            document.getElementById('prevPayUrl').textContent = payUrl;
+        } else {
+            payWrap.style.display = 'none';
+        }
+
+        if(state.logoData) {
+            document.getElementById('prevLogo').src = state.logoData;
+            document.getElementById('prevLogo').style.display = 'block';
+        }
+
+        // Calculations (Treating empty strings as 0)
+        const prevItemsBody = document.getElementById('prevItemsBody');
+        prevItemsBody.innerHTML = '';
+        let subtotal = 0;
+
+        state.items.forEach(item => {
+            let p = parseFloat(item.price) || 0;
+            let q = parseFloat(item.qty) || 0;
+            if(!item.desc && p === 0) return;
+            let t = p * q;
+            subtotal += t;
+            prevItemsBody.innerHTML += `<tr><td>${item.desc}</td><td style="text-align:center;">${q||''}</td><td style="text-align:right;">${formatMoney(p)}</td><td style="text-align:right; font-weight:500;">${formatMoney(t)}</td></tr>`;
+        });
+
+        let d = parseFloat(els.discountVal.value) || 0;
+        let tR = parseFloat(els.taxRate.value) || 0;
+        let s = parseFloat(els.shippingCost.value) || 0;
+        
+        let taxAmt = (subtotal - d) * (tR / 100);
+        let gTotal = (subtotal - d) + taxAmt + s;
+
+        document.getElementById('prevSubtotal').textContent = formatMoney(subtotal);
+        document.getElementById('rowDiscount').style.display = d > 0 ? 'flex' : 'none';
+        if(d>0) document.getElementById('prevDiscount').textContent = `-${formatMoney(d)}`;
+        
+        document.getElementById('rowTax').style.display = taxAmt > 0 ? 'flex' : 'none';
+        if(taxAmt>0) document.getElementById('prevTax').textContent = formatMoney(taxAmt);
+        
+        document.getElementById('rowShipping').style.display = s > 0 ? 'flex' : 'none';
+        if(s>0) document.getElementById('prevShipping').textContent = formatMoney(s);
+
+        document.getElementById('prevTotal').textContent = formatMoney(gTotal);
+    };
+
+    // Auto update on input
+    document.querySelector('.editor-forms').addEventListener('input', updatePreview);
+    
+    // Logo Upload
+    document.getElementById('logoUpload').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { state.logoData = ev.target.result; updatePreview(); };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Theme Switch
+    document.getElementById('themeSelect').addEventListener('change', (e) => {
+        document.documentElement.setAttribute('data-theme', e.target.value);
+    });
+
+    // Buttons Actions
+    document.getElementById('btnAutoNum').addEventListener('click', () => {
+        document.getElementById('receiptNumber').value = 'INV-' + Math.floor(Math.random()*10000); updatePreview();
+    });
+    
+    document.getElementById('btnGenerate').addEventListener('click', () => { 
+        if(window.innerWidth <= 1024) document.getElementById('tabPreview').click();
+    });
+    
+    document.getElementById('btnPrint').addEventListener('click', () => { updatePreview(); window.print(); });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+        if(confirm("Reset entire form?")) {
+            document.querySelectorAll('input:not([type="file"]), textarea').forEach(el => el.value = '');
+            state.items = [{ id: Date.now(), desc: '', qty: '', price: '' }];
+            state.logoData = null;
+            document.getElementById('issueDate').valueAsDate = new Date();
+            renderItemsEditor(); updatePreview();
+        }
+    });
+
+    // === Customers Save/Load Logic ===
+    const renderCustomers = () => {
+        const list = document.getElementById('customersList');
+        list.innerHTML = '';
+        customers.forEach((c, idx) => {
+            list.innerHTML += `<div class="list-item">
+                <div><strong>${c.name}</strong><br><small>${c.company}</small></div>
+                <div>
+                    <button class="btn-secondary text-sm" onclick="app.loadCust(${idx})">Load</button>
+                    <button class="btn-danger text-sm" onclick="app.delCust(${idx})">Del</button>
+                </div>
+            </div>`;
+        });
+    };
+
+    document.getElementById('btnSaveCust').addEventListener('click', () => {
+        const c = {
+            name: document.getElementById('custName').value,
+            company: document.getElementById('custCompany').value,
+            email: document.getElementById('custEmail').value,
+            phone: document.getElementById('custPhone').value,
+            address: document.getElementById('custAddress').value
+        };
+        if(!c.name) return alert("Customer Name is required to save.");
+        customers.push(c);
+        localStorage.setItem('rgp_customers', JSON.stringify(customers));
+        alert("Customer Saved!");
+    });
+
+    document.getElementById('btnLoadCust').addEventListener('click', () => {
+        renderCustomers();
+        document.getElementById('modalCustomers').classList.add('active');
+    });
+
+    // === Profiles Save/Load Logic ===
+    const renderProfiles = () => {
+        const list = document.getElementById('profilesList');
+        list.innerHTML = '';
+        profiles.forEach((p, idx) => {
+            list.innerHTML += `<div class="list-item">
+                <div><strong>${p.bizName}</strong></div>
+                <div>
+                    <button class="btn-secondary text-sm" onclick="app.loadProfile(${idx})">Load</button>
+                    <button class="btn-danger text-sm" onclick="app.delProfile(${idx})">Del</button>
+                </div>
+            </div>`;
+        });
+    };
+
+    document.getElementById('btnQuickSaveProfile').addEventListener('click', () => {
+        const p = {
+            bizName: document.getElementById('bizName').value,
+            bizEmail: document.getElementById('bizEmail').value,
+            bizPhone: document.getElementById('bizPhone').value,
+            bizAddress: document.getElementById('bizAddress').value,
+            logoData: state.logoData
+        };
+        if(!p.bizName) return alert("Business Name required.");
+        profiles.push(p);
+        localStorage.setItem('rgp_profiles', JSON.stringify(profiles));
+        alert("Profile Saved!");
+    });
+
+    document.getElementById('btnManageProfiles').addEventListener('click', () => {
+        renderProfiles();
+        document.getElementById('modalProfiles').classList.add('active');
+    });
+
+    // Modal Global Methods
+    window.app = {
+        loadCust: (i) => {
+            const c = customers[i];
+            document.getElementById('custName').value = c.name || '';
+            document.getElementById('custCompany').value = c.company || '';
+            document.getElementById('custEmail').value = c.email || '';
+            document.getElementById('custPhone').value = c.phone || '';
+            document.getElementById('custAddress').value = c.address || '';
+            document.getElementById('modalCustomers').classList.remove('active');
+            updatePreview();
+        },
+        delCust: (i) => { customers.splice(i,1); localStorage.setItem('rgp_customers', JSON.stringify(customers)); renderCustomers(); },
+        loadProfile: (i) => {
+            const p = profiles[i];
+            document.getElementById('bizName').value = p.bizName || '';
+            document.getElementById('bizEmail').value = p.bizEmail || '';
+            document.getElementById('bizPhone').value = p.bizPhone || '';
+            document.getElementById('bizAddress').value = p.bizAddress || '';
+            if(p.logoData) state.logoData = p.logoData;
+            document.getElementById('modalProfiles').classList.remove('active');
+            updatePreview();
+        },
+        delProfile: (i) => { profiles.splice(i,1); localStorage.setItem('rgp_profiles', JSON.stringify(profiles)); renderProfiles(); }
+    };
+
+    // Close Modals
+    document.querySelectorAll('.close-modal').forEach(b => b.addEventListener('click', (e) => e.target.closest('.modal-overlay').classList.remove('active')));
+
+    // Init
+    document.getElementById('issueDate').valueAsDate = new Date();
+    document.getElementById('receiptNumber').value = 'INV-' + Math.floor(Math.random()*10000);
+    renderItemsEditor();
+    updatePreview();
+});
+</script>
+</body>
+</html>
